@@ -101,17 +101,17 @@ final class EmployedController extends AbstractController
             $ciFilename = $employed->getCiFileName();
             if($ci) {
                 if ($ciFilename) {
-                    $pathheader = $this->getParameter('prescriptors_directory').'/'. $employed->getSlug(). '/' . $ciFilename;
+                    $pathheader = $this->getParameter('prescriptors_ci_directory').$employed->getSlug(). '/' . $ciFilename;
                     // On vérifie si l'image existe
                     if (file_exists($pathheader)) {
                         unlink($pathheader);
                     }
                     $this->removeCiWebapp($employed, $encryptionService, $pathService);
                 }
-                $newFilename = 'ci-'. $user->getSlug() . '.' . $ci->guessExtension();
+                $newFilename = 'ci-'. $employed->getSlug() . '.' . $ci->guessExtension();
                 try {
                     $ci->move(
-                        $this->getParameter('prescriptors_directory').'/'. $employed->getSlug(),
+                        $this->getParameter('prescriptors_ci_directory').$employed->getSlug(),
                         $newFilename
                     );
                 } catch (FileException $e) {
@@ -123,7 +123,7 @@ final class EmployedController extends AbstractController
                 // Envoi du fichier à SoftPAP's (compte technique ROLE_API)
                 try {
                     $this->papsimmoApiClient->uploadPrescriberFile($employed, 'ci',
-                        $this->getParameter('prescriptors_directory').$employed->getSlug().'/'.$newFilename);
+                        $this->getParameter('prescriptors_ci_directory').$employed->getSlug().'/'.$newFilename);
                 } catch (\Throwable $e) {
                     return $this->json(['error' => 'Erreur : ' . $e->getMessage()], 500);
                 }
@@ -221,7 +221,7 @@ final class EmployedController extends AbstractController
 
         $ciFilename = $employed->getCiFileName();
         if ($ciFilename) {
-            $path = $this->getParameter('prescriptors_directory').'/'.$employed->getSlug().'/'. $ciFilename;
+            $path = $this->getParameter('prescriptors_ci_directory').$employed->getSlug().'/'. $ciFilename;
             // On vérifie si l'image existe
             if (file_exists($path)) {
                 unlink($path);

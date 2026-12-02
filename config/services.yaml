@@ -5,6 +5,8 @@
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
     prescriptors_directory: '%kernel.project_dir%/public/prescriptors/'
+    # Pièces d'identité HORS de public/ : jamais servies par le serveur web
+    prescriptors_ci_directory: '%kernel.project_dir%/var/storage/prescriptors/'
 
 services:
     # default configuration for services in *this* file
