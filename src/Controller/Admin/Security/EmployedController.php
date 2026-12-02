@@ -7,6 +7,7 @@ use App\Form\Admin\Security\EmployedType;
 use App\Repository\Admin\Security\EmployedRepository;
 use App\Service\ApplicationService;
 use App\Service\EncryptionService;
+use App\Service\PapsimmoApiClient;
 use App\Service\pathService;
 use App\Service\QrcodeService;
 use Doctrine\ORM\EntityManagerInterface;
@@ -25,7 +26,8 @@ final class EmployedController extends AbstractController
         public ApplicationService $applicationService,
         public PathService $pathService,
         public EncryptionService $encryptionService,
-        private HttpClientInterface $httpClient
+        private HttpClientInterface $httpClient,
+        private PapsimmoApiClient $papsimmoApiClient,
     ){}
 
     #[Route('/admin/security/employed/index', name: 'app_admin_security_employed_index', methods: ['GET'])]
@@ -93,9 +95,6 @@ final class EmployedController extends AbstractController
         $form = $this->createForm(EmployedType::class, $employed);
         $form->handleRequest($request);
 
-        // URL de SoftPAP's selon l'environnement (PAPSIMMO_URL dans .env / .env.dev)
-        $papsimmoUrl = $this->applicationService->getPapsimmoUrl();
-
         if ($form->isSubmitted() && $form->isValid()) {
             // ajout de la carte d'identité
             $ci = $form->get('ciFile')->getData();
@@ -121,19 +120,11 @@ final class EmployedController extends AbstractController
                 $employed->setCiFileName($newFilename);
                 $entityManager->flush();
 
-                $token = $encryptionService->getToken($user);
-                $urlcontroller = $papsimmoUrl.'/opadmin/employed/ciTransfertApp/'.$newFilename;
-
+                // Envoi du fichier à SoftPAP's (compte technique ROLE_API)
                 try {
-                    $response = $this->httpClient->request('GET', $urlcontroller, [
-                        'headers' => [
-                            'Authorization' => 'Bearer ' . $token,
-                            'Accept' => 'application/json',
-                        ],
-                    ]);
-
-                    $data = $response->toArray();
-                } catch (\Exception $e) {
+                    $this->papsimmoApiClient->uploadPrescriberFile($employed, 'ci',
+                        $this->getParameter('prescriptors_directory').$employed->getSlug().'/'.$newFilename);
+                } catch (\Throwable $e) {
                     return $this->json(['error' => 'Erreur : ' . $e->getMessage()], 500);
                 }
 
@@ -164,21 +155,11 @@ final class EmployedController extends AbstractController
                 $employed->setAvatarName($newFilename);
                 $entityManager->flush();
 
-                $user = $this->getUser();
-                $token = $encryptionService->getToken($user);
-
-                $urlController = $papsimmoUrl.'/opadmin/employed/avatarTransfertApp/'.$newFilename;
-
+                // Envoi du fichier à SoftPAP's (compte technique ROLE_API)
                 try {
-                    $response = $this->httpClient->request('GET', $urlController, [
-                        'headers' => [
-                            'Authorization' => 'Bearer ' . $token,
-                            //'Accept' => 'application/json',
-                        ],
-                    ]);
-
-                    $data = $response->toArray();
-                } catch (\Exception $e) {
+                    $this->papsimmoApiClient->uploadPrescriberFile($employed, 'avatar',
+                        $this->getParameter('prescriptors_directory').$employed->getSlug().'/'.$newFilename);
+                } catch (\Throwable $e) {
                     return $this->json(['error' => 'Erreur : ' . $e->getMessage()], 500);
                 }
             }
@@ -232,19 +213,9 @@ final class EmployedController extends AbstractController
         $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
-        $user = $this->getUser();
-        $token = $encryptionService->getToken($user);
-        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/ci';
         try {
-            $response = $this->httpClient->request('GET', $urlController, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $token,
-                    //'Accept' => 'application/json',
-                ],
-            ]);
-            $data = $response->toArray();
-
-        } catch (\Exception $e) {
+            $this->papsimmoApiClient->deletePrescriberFile($employed, 'ci');
+        } catch (\Throwable $e) {
             return $this->json(['error' => 'Erreur : ' . $e->getMessage()], 500);
         }
 
@@ -280,19 +251,10 @@ final class EmployedController extends AbstractController
         $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
-        $user = $this->getUser();
-        $token = $encryptionService->getToken($user);
-        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/ci';
         try {
-            $response = $this->httpClient->request('GET', $urlController, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $token,
-                    //'Accept' => 'application/json',
-                ],
-            ]);
+            $this->papsimmoApiClient->deletePrescriberFile($employed, 'ci');
             return $this->json(['valid' => 'Ok'], 200);
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return $this->json(['error' => 'Erreur : ' . $e->getMessage()], 500);
         }
     }
@@ -303,19 +265,9 @@ final class EmployedController extends AbstractController
         $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
-        $user = $this->getUser();
-        $token = $encryptionService->getToken($user);
-        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
-
         try {
-            $response = $this->httpClient->request('GET', $urlController, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $token,
-                    //'Accept' => 'application/json',
-                ],
-            ]);
-            $data = $response->toArray();
-        } catch (\Exception $e) {
+            $this->papsimmoApiClient->deletePrescriberFile($employed, 'avatar');
+        } catch (\Throwable $e) {
             return $this->json(['error' => 'Erreur : ' . $e->getMessage()], 500);
         }
 
@@ -351,19 +303,10 @@ final class EmployedController extends AbstractController
         $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
-        $user = $this->getUser();
-        $token = $encryptionService->getToken($user);
-        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
         try {
-            $response = $this->httpClient->request('GET', $urlController, [
-                'headers' => [
-                    'Authorization' => 'Bearer ' . $token,
-                    //'Accept' => 'application/json',
-                ],
-            ]);
+            $this->papsimmoApiClient->deletePrescriberFile($employed, 'avatar');
             return $this->json(['valid' => 'Ok'], 200);
-
-        } catch (\Exception $e) {
+        } catch (\Throwable $e) {
             return $this->json(['error' => 'Erreur : ' . $e->getMessage()], 500);
         }
     }
