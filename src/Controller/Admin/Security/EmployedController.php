@@ -89,7 +89,7 @@ final class EmployedController extends AbstractController
     public function edit(Request $request, Employed $employed, EntityManagerInterface $entityManager, SluggerInterface $slugger, EncryptionService $encryptionService, pathService $pathService): Response
     {
         $user = $this->getUser();
-        $this->denyAccessUnlessGranted('ROLE_PRESCRIBER');
+        $this->denyAccessUnlessOwnerOrAdmin($employed);
         $form = $this->createForm(EmployedType::class, $employed);
         $form->handleRequest($request);
 
@@ -229,7 +229,7 @@ final class EmployedController extends AbstractController
     #[Route('/app/prescriptor/{id}/removeci', name: 'paps_admin_security_employed_removeci', methods: ['POST'])]
     public function removeCi(Request $request, Employed $employed,EncryptionService $encryptionService, EntityManagerInterface $em, pathService $pathService): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_PRESCRIBER');
+        $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
@@ -277,7 +277,7 @@ final class EmployedController extends AbstractController
     #[Route('/app/prescriptor/{id}/removeciwebapp', name: 'paps_admin_security_employed_removeciwebapp', methods: ['POST'])]
     public function removeCiWebapp(Employed $employed,EncryptionService $encryptionService, pathService $pathService): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_PRESCRIBER');
+        $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
@@ -300,7 +300,7 @@ final class EmployedController extends AbstractController
     #[Route('/app/prescriptor/{id}/removeavatar', name: 'paps_admin_security_employed_removeavatar', methods: ['POST'])]
     public function removeAvatar(Request $request, Employed $employed, EntityManagerInterface $em, EncryptionService $encryptionService,): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_PRESCRIBER');
+        $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
@@ -348,7 +348,7 @@ final class EmployedController extends AbstractController
     #[Route('/app/prescriptor/{id}/removeavatarwebapp', name: 'paps_admin_security_employed_removeavatarwebapp', methods: ['POST'])]
     public function removeAvatarWebapp(Employed $employed,EncryptionService $encryptionService, pathService $pathService): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_PRESCRIBER');
+        $this->denyAccessUnlessOwnerOrAdmin($employed);
 
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
@@ -371,7 +371,7 @@ final class EmployedController extends AbstractController
     #[Route('/app/prescriptor/{id}/removeiban', name: 'paps_admin_security_employed_removeiban', methods: ['POST'])]
     public function removeIban(Request $request, Employed $employed, EntityManagerInterface $em): Response
     {
-        $this->denyAccessUnlessGranted('ROLE_PRESCRIBER');
+        $this->denyAccessUnlessOwnerOrAdmin($employed);
         $form = $this->createForm(EmployedType::class, $employed);
         $form->handleRequest($request);
 
@@ -400,5 +400,20 @@ final class EmployedController extends AbstractController
         $masked = preg_replace('/[A-Za-z0-9]/', 'X', $masked);
 
         return $visStart . $masked . $visEnd;
+    }
+
+    /**
+     * Le profil {id} doit être celui de l'utilisateur connecté, sauf pour un admin.
+     */
+    private function denyAccessUnlessOwnerOrAdmin(Employed $employed): void
+    {
+        $this->denyAccessUnlessGranted('ROLE_PRESCRIBER');
+
+        $user = $this->getUser();
+        $isOwner = $user instanceof Employed && $user->getId() === $employed->getId();
+
+        if (!$isOwner && !$this->isGranted('ROLE_ADMIN')) {
+            throw $this->createAccessDeniedException('Ce profil ne vous appartient pas.');
+        }
     }
 }
