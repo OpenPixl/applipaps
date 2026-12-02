@@ -93,9 +93,8 @@ final class EmployedController extends AbstractController
         $form = $this->createForm(EmployedType::class, $employed);
         $form->handleRequest($request);
 
-        $scheme = $pathService->getScheme();
-        $port = $this->applicationService->getWebappHost();
-        $url = $this->applicationService->getWebappUrl();
+        // URL de SoftPAP's selon l'environnement (PAPSIMMO_URL dans .env / .env.dev)
+        $papsimmoUrl = $this->applicationService->getPapsimmoUrl();
 
         if ($form->isSubmitted() && $form->isValid()) {
             // ajout de la carte d'identité
@@ -123,11 +122,7 @@ final class EmployedController extends AbstractController
                 $entityManager->flush();
 
                 $token = $encryptionService->getToken($user);
-                if(!$port){
-                    $urlcontroller = $scheme.'://'.$url.'/opadmin/employed/ciTransfertApp/'.$newFilename;
-                }else{
-                    $urlcontroller = $scheme.'://'.$url.':'.$port.'/opadmin/employed/ciTransfertApp/'.$newFilename;
-                }
+                $urlcontroller = $papsimmoUrl.'/opadmin/employed/ciTransfertApp/'.$newFilename;
 
                 try {
                     $response = $this->httpClient->request('GET', $urlcontroller, [
@@ -172,11 +167,7 @@ final class EmployedController extends AbstractController
                 $user = $this->getUser();
                 $token = $encryptionService->getToken($user);
 
-                if(!$port){
-                    $urlController = $scheme.'://'.$url.'/opadmin/employed/avatarTransfertApp/'.$newFilename;
-                }else{
-                    $urlController = $scheme.'://'.$url.':'.$port.'/opadmin/employed/avatarTransfertApp/'.$newFilename;
-                }
+                $urlController = $papsimmoUrl.'/opadmin/employed/avatarTransfertApp/'.$newFilename;
 
                 try {
                     $response = $this->httpClient->request('GET', $urlController, [
@@ -243,13 +234,7 @@ final class EmployedController extends AbstractController
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
         $token = $encryptionService->getToken($user);
-        $url = $this->applicationService->getWebappUrl();
-        $port = $this->applicationService->getWebappHost();
-        if(!$port){
-            $urlController = $this->pathService->getScheme().'://'.$url.'/admin/prescriber/'.$employed->getId().'/suppr/ci';
-        }else{
-            $urlController = $this->pathService->getScheme().'://'.$url.':'.$port.'/admin/prescriber/'.$employed->getId().'/suppr/ci';
-        }
+        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/ci';
         try {
             $response = $this->httpClient->request('GET', $urlController, [
                 'headers' => [
@@ -297,13 +282,7 @@ final class EmployedController extends AbstractController
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
         $token = $encryptionService->getToken($user);
-        $url = $this->applicationService->getWebappUrl();
-        $port = $this->applicationService->getWebappHost();
-        if(!$port){
-            $urlController = $this->pathService->getScheme().'://'.$url.'/admin/prescriber/'.$employed->getId().'/suppr/ci';
-        }else{
-            $urlController = $this->pathService->getScheme().'://'.$url.':'.$port.'/admin/prescriber/'.$employed->getId().'/suppr/ci';
-        }
+        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/ci';
         try {
             $response = $this->httpClient->request('GET', $urlController, [
                 'headers' => [
@@ -326,13 +305,7 @@ final class EmployedController extends AbstractController
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
         $token = $encryptionService->getToken($user);
-        $url = $this->applicationService->getWebappUrl();
-        $port = $this->applicationService->getWebappHost();
-        if(!$port){
-            $urlController = $this->pathService->getScheme().'://'.$url.'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
-        }else{
-            $urlController = $this->pathService->getScheme().'://'.$url.':'.$port.'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
-        }
+        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
 
         try {
             $response = $this->httpClient->request('GET', $urlController, [
@@ -380,13 +353,7 @@ final class EmployedController extends AbstractController
         // Suppression du fichier sur le serveur SoftPAPs
         $user = $this->getUser();
         $token = $encryptionService->getToken($user);
-        $url = $this->applicationService->getWebappUrl();
-        $port = $this->applicationService->getWebappHost();
-        if(!$port){
-            $urlController = $this->pathService->getScheme().'://'.$url.'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
-        }else{
-            $urlController = $this->pathService->getScheme().'://'.$url.':'.$port.'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
-        }
+        $urlController = $this->applicationService->getPapsimmoUrl().'/admin/prescriber/'.$employed->getId().'/suppr/avatar';
         try {
             $response = $this->httpClient->request('GET', $urlController, [
                 'headers' => [
